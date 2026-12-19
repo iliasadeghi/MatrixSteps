@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# Starlette's TestClient warns that plain httpx is deprecated; it still works fine.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
