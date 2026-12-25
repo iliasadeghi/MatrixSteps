@@ -57,9 +57,10 @@ This starts the server and opens your browser. (Or run the server alone with
 `.venv\Scripts\python -m uvicorn matrixsteps.api:app --port 8000`.)
 
 The page loads KaTeX (the math renderer) from a CDN, so it needs an internet
-connection. This is also true for the .exe.
+connection. This is also true for the .exe. The Rubik and Roboto fonts come from
+Google Fonts; without them the page falls back to your system font.
 
-Add `--reload` to restart the server automatically when you edit the code.
+Add `--reload --reload-dir matrixsteps` to restart the server automatically when you edit the code.
 On Windows the reload sometimes hangs; if the page stops responding,
 stop the server (Ctrl+C) and start it again.
 
@@ -126,7 +127,8 @@ Inverse, rank and null space examples:
 | Null space | `1 2 0 1; 2 4 1 4; 3 6 1 5` | basis (−2, 1, 0, 0), (−1, 0, −2, 1) |
 | Null space (trivial) | `1 1; 1 -1` | Nul A = {0} |
 
-The **Load an example** button cycles through examples for the chosen operation.
+The cards under **Try an example** load and solve a ready-made matrix for the chosen
+operation.
 
 ## How it is organised
 

@@ -4,59 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MatrixSteps</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Rubik:wght@500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <link rel="stylesheet" href="style.css">
+  <!-- Bump ?v= when these files change, so browsers do not mix old and new versions. -->
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-  <header>
-    <h1>MatrixSteps</h1>
-    <p class="tagline">Step-by-step linear algebra, the way a tutor writes it on the board.</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img src="logo.svg" alt="" width="36" height="36">MatrixSteps</a>
+      <!-- Filled in by app.js: one radio button per operation. -->
+      <fieldset class="ops" id="operations"><legend class="sr-only">Operation</legend></fieldset>
+    </div>
   </header>
 
   <main>
-    <section class="panel" id="input-panel">
-      <div class="controls">
-        <label>Rows
-          <select id="rows"></select>
-        </label>
-        <label>Columns
-          <select id="cols"></select>
-        </label>
-        <label>Operation
-          <select id="operation">
-            <option value="rref">Row reduce to RREF (Gauss-Jordan)</option>
-            <option value="ref">Row reduce to REF (Gaussian elimination)</option>
-            <option value="det">Determinant</option>
-            <option value="eigen">Eigenvalues and eigenvectors</option>
-            <option value="inverse">Inverse (row reduce [A | I])</option>
-            <option value="rank">Rank (and bases for Col A, Row A)</option>
-            <option value="nullspace">Null space</option>
-          </select>
-        </label>
-        <label class="check" id="augmented-label">
-          <input type="checkbox" id="augmented">
-          Augmented [A | b] (last column is b)
-        </label>
-      </div>
+    <section class="hero">
+      <h1 id="op-title"></h1>
+      <p id="op-about"></p>
 
-      <div id="grid" class="grid" aria-label="Matrix entries"></div>
-      <p class="hint">Entries can be integers (<code>-3</code>), fractions (<code>1/2</code>) or decimals (<code>0.25</code>). Tab moves to the next cell; Enter solves.</p>
-
-      <div class="buttons">
-        <button id="solve" class="primary">Solve step by step</button>
-        <button id="clear" type="button">Clear</button>
-        <button id="example" type="button">Load an example</button>
-      </div>
-      <div id="error" class="error" role="alert" hidden></div>
+      <form class="entry" id="entry">
+        <div class="entry-main">
+          <div class="grid-wrap">
+            <div id="grid" class="grid" role="group" aria-label="Matrix entries"></div>
+          </div>
+          <div id="error" class="error" role="alert" hidden></div>
+          <p class="hint">Type integers (<code>-3</code>), fractions (<code>1/2</code>) or decimals (<code>0.25</code>). Empty cells count as 0.</p>
+          <div class="controls">
+            <label>Rows <select id="rows"></select></label>
+            <label>Columns <select id="cols"></select></label>
+            <label id="augmented-label"><input type="checkbox" id="augmented"> Augmented [A | b]</label>
+            <button id="clear" class="quiet" type="button">Clear</button>
+          </div>
+        </div>
+        <button id="solve" class="solve" type="submit">Solve</button>
+      </form>
     </section>
 
-    <section id="output" hidden>
-      <div class="panel result" id="result"></div>
+    <section id="output" class="section" hidden>
+      <div class="answer" id="result" aria-live="polite"></div>
+      <h2>Solution steps</h2>
       <ol id="steps" class="steps"></ol>
+    </section>
+
+    <section class="section" id="examples-section">
+      <h2>Try an example</h2>
+      <div id="examples" class="examples"></div>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

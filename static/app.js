@@ -6,11 +6,48 @@ const $ = (id) => document.getElementById(id);
 
 const rowsSel = $("rows");
 const colsSel = $("cols");
-const opSel = $("operation");
 const augBox = $("augmented");
 const grid = $("grid");
 const errorBox = $("error");
 const solveBtn = $("solve");
+
+// ------------------------------------------------------------------ operations
+
+// 3x3 dot pictures for the two echelon forms: filled dots can be nonzero.
+const dots = (filled) => "<svg viewBox='0 0 20 20' aria-hidden='true'>" + [0, 1, 2].map((r) =>
+  [0, 1, 2].map((c) => `<circle cx="${3 + 7 * c}" cy="${3 + 7 * r}" r="2.4"${filled(r, c) ? "" : " class='off'"}/>`).join("")
+).join("") + "</svg>";
+
+const OPERATIONS = {
+  rref: { label: "RREF", icon: dots((r, c) => r === c), title: "Reduce to RREF",
+          about: "Gauss-Jordan elimination, one row operation at a time. Solves systems too." },
+  ref: { label: "REF", icon: dots((r, c) => c >= r), title: "Reduce to REF",
+         about: "Gaussian elimination down to row echelon form. Solves systems too." },
+  det: { label: "Determinant", icon: "<span>|<em>A</em>|</span>", title: "Determinant", square: true,
+         about: "Cofactor expansion for small matrices, row reduction for larger ones." },
+  eigen: { label: "Eigenvalues", icon: "<em>λ</em>", title: "Eigenvalues and eigenvectors", square: true,
+           about: "From det(A − λI) to the roots, then a basis for each eigenspace." },
+  inverse: { label: "Inverse", icon: "<span><em>A</em><sup>−1</sup></span>", title: "Inverse matrix", square: true,
+             about: "Row reduce [A | I] until the left half becomes I." },
+  rank: { label: "Rank", icon: "<em>r</em>", title: "Rank",
+          about: "Count the pivots, with bases for the column space and row space." },
+  nullspace: { label: "Null space", icon: "<span><em>Ax</em>=0</span>", title: "Null space",
+               about: "Every solution of Ax = 0, written as a span of basis vectors." },
+};
+
+for (const [value, op] of Object.entries(OPERATIONS)) {
+  const label = document.createElement("label");
+  label.innerHTML = `<input type="radio" name="operation" value="${value}"><span><i aria-hidden="true">${op.icon}</i>${op.label}</span>`;
+  $("operations").appendChild(label);
+}
+const currentOp = () => document.querySelector("input[name=operation]:checked").value;
+
+function setOperation(value) {
+  document.querySelector(`input[name=operation][value=${value}]`).checked = true;
+  $("op-title").textContent = OPERATIONS[value].title;
+  $("op-about").textContent = OPERATIONS[value].about;
+}
+setOperation("rref");
 
 // ------------------------------------------------------------------ grid
 
@@ -31,7 +68,7 @@ function currentValues() {
 
 // Operations where the last column can be b in [A | b]; matches SUPPORTS_AUGMENTED in the API.
 const AUGMENTED_OPS = new Set(["ref", "rref"]);
-const augAllowed = () => AUGMENTED_OPS.has(opSel.value);
+const augAllowed = () => AUGMENTED_OPS.has(currentOp());
 
 function buildGrid(values = currentValues()) {
   const rows = +rowsSel.value;
@@ -41,20 +78,18 @@ function buildGrid(values = currentValues()) {
   const aug = augAllowed() && augBox.checked && cols >= 2;
   grid.innerHTML = "";
   // In augmented mode an extra thin column holds the vertical bar.
-  const template = [];
-  for (let c = 0; c < cols; c++) {
-    if (aug && c === cols - 1) template.push("2px");
-    template.push("auto");
+  const template = Array(cols).fill("minmax(0, 72px)");
+  if (aug) {
+    template.splice(cols - 1, 0, "2px");
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.gridArea = `1 / ${cols} / span ${rows}`;
+    grid.appendChild(bar);
   }
   grid.style.gridTemplateColumns = template.join(" ");
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (aug && c === cols - 1) {
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        grid.appendChild(bar);
-      }
       const inp = document.createElement("input");
       inp.type = "text";
       inp.inputMode = "decimal";
@@ -64,8 +99,7 @@ function buildGrid(values = currentValues()) {
       inp.value = values[`${r},${c}`] ?? "";
       inp.placeholder = "0";
       inp.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}`);
-      if (aug && c === cols - 1) inp.classList.add("b-col");
-      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") solve(); });
+      inp.style.gridArea = `${r + 1} / ${c + 1 + (aug && c === cols - 1 ? 1 : 0)}`;
       inp.addEventListener("input", () => inp.classList.remove("bad"));
       grid.appendChild(inp);
     }
@@ -88,7 +122,7 @@ function readMatrix() {
 }
 
 function loadMatrix(m, augmented, op) {
-  if (op) opSel.value = op;
+  if (op) setOperation(op);
   rowsSel.value = m.length;
   colsSel.value = m[0].length;
   augBox.checked = augmented;
@@ -97,53 +131,79 @@ function loadMatrix(m, augmented, op) {
   buildGrid(values);
 }
 
-// Examples for each operation; "Load an example" cycles through the ones for the chosen operation.
+// Examples for each operation, shown as cards under "Try an example".
 const SYSTEM_EXAMPLES = [
-  { m: [["1", "2", "-1", "3"], ["2", "5", "1", "8"], ["3", "7", "0", "11"]], aug: true },   // infinitely many
-  { m: [["2", "1", "-1", "8"], ["-3", "-1", "2", "-11"], ["-2", "1", "2", "-3"]], aug: true }, // unique
-  { m: [["1", "1", "2"], ["2", "2", "5"]], aug: true },                                        // none
-  { m: [["1/2", "0.25", "3"], ["4", "-1", "0"], ["2", "1", "6"]], aug: false },               // fractions + decimals
+  { m: [["1", "2", "-1", "3"], ["2", "5", "1", "8"], ["3", "7", "0", "11"]], aug: true, caption: "Infinitely many solutions" },
+  { m: [["2", "1", "-1", "8"], ["-3", "-1", "2", "-11"], ["-2", "1", "2", "-3"]], aug: true, caption: "One solution" },
+  { m: [["1", "1", "2"], ["2", "2", "5"]], aug: true, caption: "No solution" },
+  { m: [["1/2", "0.25", "3"], ["4", "-1", "0"], ["2", "1", "6"]], aug: false, caption: "Fractions and decimals" },
 ];
 const EXAMPLES = {
   ref: SYSTEM_EXAMPLES,
   rref: SYSTEM_EXAMPLES,
   det: [
-    { m: [["3", "8"], ["4", "6"]], aug: false },                                     // 2x2: -14
-    { m: [["1", "5", "0"], ["2", "4", "-1"], ["0", "-2", "0"]], aug: false },        // 3x3, zeros: -2
-    { m: [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], aug: false },          // singular: 0
-    { m: [["0", "1", "2", "-1"], ["1", "0", "3", "2"], ["2", "-1", "0", "1"], ["1", "1", "1", "1"]], aug: false }, // 4x4 with swap
+    { m: [["3", "8"], ["4", "6"]], aug: false, caption: "The ad − bc formula" },
+    { m: [["1", "5", "0"], ["2", "4", "-1"], ["0", "-2", "0"]], aug: false, caption: "Row with two zeros" },
+    { m: [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], aug: false, caption: "Determinant is 0" },
+    { m: [["0", "1", "2", "-1"], ["1", "0", "3", "2"], ["2", "-1", "0", "1"], ["1", "1", "1", "1"]], aug: false, caption: "4×4 with a row swap" },
   ],
   eigen: [
-    { m: [["2", "1"], ["1", "2"]], aug: false },                                     // 1 and 3
-    { m: [["4", "-1", "6"], ["2", "1", "6"], ["2", "-1", "8"]], aug: false },        // 2 (twice) and 9
-    { m: [["1", "-2"], ["1", "3"]], aug: false },                                    // complex: 2 ± i
-    { m: [["1", "2"], ["3", "4"]], aug: false },                                     // irrational
-    { m: [["2", "0", "0"], ["1", "2", "0"], ["0", "0", "3"]], aug: false },          // not diagonalizable
+    { m: [["2", "1"], ["1", "2"]], aug: false, caption: "Two real eigenvalues" },
+    { m: [["4", "-1", "6"], ["2", "1", "6"], ["2", "-1", "8"]], aug: false, caption: "Repeated eigenvalue" },
+    { m: [["1", "-2"], ["1", "3"]], aug: false, caption: "Complex eigenvalues" },
+    { m: [["1", "2"], ["3", "4"]], aug: false, caption: "Irrational eigenvalues" },
+    { m: [["2", "0", "0"], ["1", "2", "0"], ["0", "0", "3"]], aug: false, caption: "Not diagonalizable" },
   ],
   inverse: [
-    { m: [["2", "1"], ["5", "3"]], aug: false },                                     // [[3,-1],[-5,2]]
-    { m: [["1", "2", "3"], ["0", "1", "4"], ["5", "6", "0"]], aug: false },          // integer inverse
-    { m: [["0", "1", "2"], ["1", "0", "3"], ["4", "-3", "8"]], aug: false },         // needs a swap, fractions
-    { m: [["1", "2"], ["2", "4"]], aug: false },                                     // singular
+    { m: [["2", "1"], ["5", "3"]], aug: false, caption: "2×2 inverse" },
+    { m: [["1", "2", "3"], ["0", "1", "4"], ["5", "6", "0"]], aug: false, caption: "3×3 inverse" },
+    { m: [["0", "1", "2"], ["1", "0", "3"], ["4", "-3", "8"]], aug: false, caption: "Needs a row swap" },
+    { m: [["1", "2"], ["2", "4"]], aug: false, caption: "No inverse exists" },
   ],
   rank: [
-    { m: [["1", "2", "3"], ["2", "4", "6"], ["1", "0", "1"]], aug: false },          // rank 2
-    { m: [["1", "2", "0", "1"], ["2", "4", "1", "4"], ["3", "6", "1", "5"]], aug: false }, // rank 2, wide
-    { m: [["1", "0"], ["0", "1"], ["1", "1"]], aug: false },                         // full column rank
+    { m: [["1", "2", "3"], ["2", "4", "6"], ["1", "0", "1"]], aug: false, caption: "Dependent rows" },
+    { m: [["1", "2", "0", "1"], ["2", "4", "1", "4"], ["3", "6", "1", "5"]], aug: false, caption: "Wide matrix" },
+    { m: [["1", "0"], ["0", "1"], ["1", "1"]], aug: false, caption: "Independent columns" },
   ],
   nullspace: [
-    { m: [["1", "2", "0", "1"], ["2", "4", "1", "4"], ["3", "6", "1", "5"]], aug: false }, // 2 free variables
-    { m: [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], aug: false },          // 1 free variable
-    { m: [["1", "1"], ["1", "-1"]], aug: false },                                    // only 0
+    { m: [["1", "2", "0", "1"], ["2", "4", "1", "4"], ["3", "6", "1", "5"]], aug: false, caption: "Two free variables" },
+    { m: [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], aug: false, caption: "One free variable" },
+    { m: [["1", "1"], ["1", "-1"]], aug: false, caption: "Only the zero vector" },
   ],
 };
-const exampleIndex = {};
+
+function matrixLatex(m, aug) {
+  const n = m[0].length;
+  const spec = aug ? "c".repeat(n - 1) + "|c" : "c".repeat(n);
+  const cell = (v) => v.replace(/^(-?)(\d+)\/(\d+)$/, "$1\\tfrac{$2}{$3}");
+  const body = m.map((row) => row.map(cell).join(" & ")).join(" \\\\ ");
+  return `\\left[\\begin{array}{${spec}} ${body} \\end{array}\\right]`;
+}
+
+function renderExamples() {
+  const box = $("examples");
+  box.innerHTML = "";
+  for (const ex of EXAMPLES[currentOp()]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "example";
+    const tile = document.createElement("span");
+    tile.className = "tile";
+    renderMath(tile, matrixLatex(ex.m, ex.aug), false);
+    const caption = document.createElement("span");
+    caption.className = "caption";
+    caption.textContent = ex.caption;
+    btn.append(tile, caption);
+    btn.addEventListener("click", () => { loadMatrix(ex.m, ex.aug); solve(); });
+    box.appendChild(btn);
+  }
+}
 
 // ------------------------------------------------------------------ rendering
 
-function renderMath(el, latex) {
+function renderMath(el, latex, displayMode = true) {
   try {
-    katex.render(latex, el, { displayMode: true, throwOnError: false });
+    katex.render(latex, el, { displayMode, throwOnError: false });
   } catch {
     el.textContent = latex;
   }
@@ -160,21 +220,34 @@ function showError(msg) {
   }
 }
 
-function renderResult(data) {
+// Short verdict shown next to "Answer"; other result kinds need none.
+const VERDICTS = { unique: "One solution", infinite: "Infinitely many solutions", none: "No solution", singular: "Singular" };
+
+function addText(parent, tag, text, className = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = className;
+  parent.appendChild(el);
+  return el;
+}
+
+function addMath(parent, latex) {
+  const math = document.createElement("div");
+  math.className = "math";
+  renderMath(math, latex);
+  parent.appendChild(math);
+}
+
+function renderResult({ result }) {
   const box = $("result");
-  box.className = `panel result ${data.result.kind}`;
   box.innerHTML = "";
-  const h = document.createElement("h2");
-  h.textContent = "Answer";
-  const p = document.createElement("p");
-  p.textContent = data.result.summary;
-  box.append(h, p);
-  if (data.result.latex) {
-    const math = document.createElement("div");
-    math.className = "math";
-    renderMath(math, data.result.latex);
-    box.appendChild(math);
-  }
+  const head = document.createElement("div");
+  head.className = "answer-head";
+  addText(head, "h2", "Answer");
+  if (VERDICTS[result.kind]) addText(head, "span", VERDICTS[result.kind], `verdict ${result.kind}`);
+  box.appendChild(head);
+  addText(box, "p", result.summary);
+  if (result.latex) addMath(box, result.latex);
 }
 
 function renderSteps(steps) {
@@ -182,23 +255,18 @@ function renderSteps(steps) {
   list.innerHTML = "";
   for (const s of steps) {
     const li = document.createElement("li");
-    const h = document.createElement("h3");
-    h.textContent = s.title;
-    const p = document.createElement("p");
-    p.textContent = s.description;
-    li.append(h, p);
+    const text = document.createElement("div");
+    text.className = "step-text";
+    addText(text, "h3", s.title);
+    addText(text, "p", s.description);
     if (s.operation_latex) {
       const op = document.createElement("div");
       op.className = "op";
-      katex.render(s.operation_latex, op, { throwOnError: false });
-      li.appendChild(op);
+      renderMath(op, s.operation_latex, false);
+      text.appendChild(op);
     }
-    if (s.latex) {
-      const math = document.createElement("div");
-      math.className = "math";
-      renderMath(math, s.latex);
-      li.appendChild(math);
-    }
+    li.appendChild(text);
+    if (s.latex) addMath(li, s.latex);
     list.appendChild(li);
   }
 }
@@ -213,7 +281,7 @@ async function solve() {
     return;
   }
   const body = {
-    operation: opSel.value,
+    operation: currentOp(),
     matrix: readMatrix(),
     augmented: augAllowed() && augBox.checked && +colsSel.value >= 2,
   };
@@ -234,7 +302,8 @@ async function solve() {
     renderResult(data);
     renderSteps(data.steps);
     $("output").hidden = false;
-    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   } catch {
     showError("Could not reach the MatrixSteps server. Is it still running?");
   } finally {
@@ -247,20 +316,25 @@ async function solve() {
 rowsSel.addEventListener("change", () => buildGrid());
 colsSel.addEventListener("change", () => buildGrid());
 augBox.addEventListener("change", () => buildGrid());
-opSel.addEventListener("change", () => { buildGrid(); $("output").hidden = true; errorBox.hidden = true; });
-solveBtn.addEventListener("click", solve);
+$("operations").addEventListener("change", () => {
+  const op = currentOp();
+  setOperation(op);
+  // Nothing typed yet: start from a shape that suits the operation.
+  if (Object.values(currentValues()).every((v) => v.trim() === "")) {
+    colsSel.value = OPERATIONS[op].square ? rowsSel.value : Math.min(MAX, +rowsSel.value + 1);
+  }
+  buildGrid();
+  renderExamples();
+  $("output").hidden = true;
+  errorBox.hidden = true;
+});
+$("entry").addEventListener("submit", (e) => { e.preventDefault(); solve(); }); // Solve button or Enter
 $("clear").addEventListener("click", () => {
   buildGrid({});
   $("output").hidden = true;
   errorBox.hidden = true;
 });
-$("example").addEventListener("click", () => {
-  const op = opSel.value;
-  const list = EXAMPLES[op] || SYSTEM_EXAMPLES;
-  const i = exampleIndex[op] ?? 0;
-  exampleIndex[op] = i + 1;
-  const ex = list[i % list.length];
-  loadMatrix(ex.m, ex.aug);
-});
 
 buildGrid({});
+// KaTeX is loaded with "defer", so it is ready once the document has been parsed.
+document.addEventListener("DOMContentLoaded", renderExamples);
