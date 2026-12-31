@@ -1,5 +1,7 @@
 # MatrixSteps
 
+[Try MatrixSteps online](https://matrixsteps.vercel.app/) · [Windows downloads](https://github.com/iliasadeghi/MatrixSteps/releases)
+
 A step-by-step linear algebra solver for first-year students. Enter a matrix,
 pick an operation, and see every step with a short explanation, the way a
 tutor would write it on a whiteboard. Rational calculations use **exact fractions**. For some
