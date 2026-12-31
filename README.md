@@ -2,8 +2,9 @@
 
 A step-by-step linear algebra solver for first-year students. Enter a matrix,
 pick an operation, and see every step with a short explanation, the way a
-tutor would write it on a whiteboard. All arithmetic is **exact** (fractions,
-never rounded decimals).
+tutor would write it on a whiteboard. Rational calculations use **exact fractions**. For some
+eigenvalues and eigenvectors, the solver labels numerical approximations and
+rounds only the displayed results.
 
 **Available now:**
 - Row reduction to REF (Gaussian elimination) and RREF (Gauss-Jordan),

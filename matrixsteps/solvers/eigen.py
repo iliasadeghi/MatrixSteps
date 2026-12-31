@@ -265,7 +265,8 @@ def solve_eigen(A: sp.Matrix) -> SolveResult:
         summary += " Values marked ≈ are decimal approximations."
     result_lines = []
     for k, (lam, vecs) in enumerate(zip(eigenvalues, info)):
-        vec_tex = r",\; ".join(tex(sp.Matrix([sp.sympify(x) for x in v])) for v in vecs["eigenvectors"])
+        vectors = [sp.Matrix([sp.sympify(x) for x in v]) for v in vecs["eigenvectors"]]
+        vec_tex = r",\; ".join(tex(v.evalf(6) if lam in approx else v) for v in vectors)
         result_lines.append(rf"\lambda_{{{k + 1}}} {eq(lam)} {tex(show(lam))}: & \quad " + vec_tex)
     return SolveResult(
         operation="eigen",
@@ -339,12 +340,11 @@ def _numeric_eigenspace(A: sp.Matrix, lam: sp.Expr, label: str, steps: list[Step
         v = v / v[np.argmax(np.abs(v))]  # largest entry becomes 1
         entries = []
         for z in v:
-            re, im = round(z.real, 4), round(z.imag, 4)
-            if re == 1 and im == 0:  # the entry we scaled to exactly 1
-                entries.append(sp.Integer(1))
-                continue
-            entries.append(sp.Float(re, 4) + (sp.I * sp.Float(im, 4) if abs(im) > 1e-12 else 0)
-                           if abs(re) > 1e-12 or abs(im) > 1e-12 else sp.Integer(0))
+            # Keep precision in result.data. Rounding small entries to zero here
+            # can make the returned vector fail the Av = lambda v check.
+            real = sp.Float(float(z.real), 16) if z.real else sp.S.Zero
+            imag = sp.Float(float(z.imag), 16) if z.imag else sp.S.Zero
+            entries.append(real + sp.I * imag)
         basis.append(sp.Matrix(entries))
     lam6 = sp.N(lam, 6)
     steps.append(Step(
@@ -352,8 +352,8 @@ def _numeric_eigenspace(A: sp.Matrix, lam: sp.Expr, label: str, steps: list[Step
         "This eigenvalue is only known as a rounded decimal, so exact row reduction does not "
         "work: rounding errors hide the zero row that should appear. Instead the null space of "
         "A − λI was computed numerically. The vector is scaled so its largest entry is 1, and "
-        "rounded to 4 decimals. You can check it: Av ≈ λv.",
+        "shown to 6 significant digits. You can check it: Av ≈ λv.",
         latex=(r"E_{" + tex(lam6) + r"} \approx \operatorname{span}\left\{"
-               + r",\; ".join(tex(v) for v in basis) + r"\right\}"),
+               + r",\; ".join(tex(v.evalf(6)) for v in basis) + r"\right\}"),
     ))
     return basis

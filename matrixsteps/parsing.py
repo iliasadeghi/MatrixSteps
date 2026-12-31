@@ -6,6 +6,7 @@ Decimals become exact fractions: 0.25 -> 1/4. Nothing is ever a float.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -27,7 +28,11 @@ def parse_entry(text: Any, row: int | None = None, col: int | None = None) -> sp
     if isinstance(text, int):
         return sp.Integer(text)
     if isinstance(text, float):
-        text = repr(text)
+        if not math.isfinite(text):
+            raise SolverError(f"{where}Please enter a finite number.")
+        # JSON decimals can arrive as floats whose repr uses scientific notation.
+        # Preserve the decimal representation, including a possible exponent.
+        return sp.Rational(repr(text))
     if not isinstance(text, str):
         raise SolverError(f"{where}'{text}' is not a number.")
     if text.strip() == "":
