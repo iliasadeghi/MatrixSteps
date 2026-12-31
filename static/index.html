@@ -5,13 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MatrixSteps</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Rubik:wght@500;600&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
   <!-- Bump ?v= when these files change, so browsers do not mix old and new versions. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -34,10 +31,11 @@
           </div>
           <div id="error" class="error" role="alert" hidden></div>
           <p class="hint">Type integers (<code>-3</code>), fractions (<code>1/2</code>) or decimals (<code>0.25</code>). Empty cells count as 0.</p>
+          <p class="hint" id="system-hint">In an augmented system, the last column holds the right-hand side. Choose 6 columns for 5 unknowns.</p>
           <div class="controls">
             <label>Rows <select id="rows"></select></label>
             <label>Columns <select id="cols"></select></label>
-            <label id="augmented-label"><input type="checkbox" id="augmented"> Augmented [A | b]</label>
+            <label id="augmented-label"><input type="checkbox" id="augmented" aria-describedby="system-hint"> Augmented [A | b]</label>
             <button id="clear" class="quiet" type="button">Clear</button>
           </div>
         </div>
@@ -57,6 +55,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

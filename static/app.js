@@ -55,6 +55,8 @@ for (let n = 1; n <= MAX; n++) {
   rowsSel.add(new Option(n, n));
   colsSel.add(new Option(n, n));
 }
+const extraColumn = new Option(MAX + 1, MAX + 1);
+colsSel.add(extraColumn);
 rowsSel.value = 3;
 colsSel.value = 4;
 augBox.checked = true;
@@ -69,16 +71,38 @@ function currentValues() {
 // Operations where the last column can be b in [A | b]; matches SUPPORTS_AUGMENTED in the API.
 const AUGMENTED_OPS = new Set(["ref", "rref"]);
 const augAllowed = () => AUGMENTED_OPS.has(currentOp());
+let draft = {};
+let activeRequest = null;
 
-function buildGrid(values = currentValues()) {
+// Discard old results immediately. A response may finish parsing after abort().
+function invalidateSolution() {
+  activeRequest?.abort();
+  activeRequest = null;
+  solveBtn.disabled = false;
+  $("output").hidden = true;
+  errorBox.hidden = true;
+  grid.querySelectorAll("input.bad").forEach((i) => {
+    i.classList.remove("bad");
+    i.removeAttribute("aria-invalid");
+  });
+}
+
+function buildGrid(replacement) {
+  invalidateSolution();
+  // Resizing or hiding the sixth column keeps its values until Clear or a new example.
+  draft = replacement ?? Object.assign(draft, currentValues());
   const rows = +rowsSel.value;
+  augBox.disabled = !augAllowed() || +colsSel.value < 2;
+  if (augBox.disabled) augBox.checked = false;
+  $("augmented-label").classList.toggle("disabled", augBox.disabled);
+  const aug = augBox.checked;
+  $("system-hint").hidden = !aug;
+  if (!aug && +colsSel.value > MAX) colsSel.value = MAX;
+  extraColumn.disabled = extraColumn.hidden = !aug;
   const cols = +colsSel.value;
-  augBox.disabled = !augAllowed();
-  $("augmented-label").classList.toggle("disabled", !augAllowed());
-  const aug = augAllowed() && augBox.checked && cols >= 2;
   grid.innerHTML = "";
   // In augmented mode an extra thin column holds the vertical bar.
-  const template = Array(cols).fill("minmax(0, 72px)");
+  const template = Array(cols).fill("minmax(48px, 72px)");
   if (aug) {
     template.splice(cols - 1, 0, "2px");
     const bar = document.createElement("div");
@@ -92,15 +116,15 @@ function buildGrid(values = currentValues()) {
     for (let c = 0; c < cols; c++) {
       const inp = document.createElement("input");
       inp.type = "text";
-      inp.inputMode = "decimal";
+      // Decimal-only mobile keyboards may hide the minus and fraction keys.
+      inp.spellcheck = false;
       inp.autocomplete = "off";
       inp.dataset.r = r;
       inp.dataset.c = c;
-      inp.value = values[`${r},${c}`] ?? "";
+      inp.value = draft[`${r},${c}`] ?? "";
       inp.placeholder = "0";
       inp.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}`);
       inp.style.gridArea = `${r + 1} / ${c + 1 + (aug && c === cols - 1 ? 1 : 0)}`;
-      inp.addEventListener("input", () => inp.classList.remove("bad"));
       grid.appendChild(inp);
     }
   }
@@ -216,7 +240,11 @@ function showError(msg) {
   const m = /^Row (\d+), column (\d+)/.exec(msg);
   if (m) {
     const inp = grid.querySelector(`input[data-r="${m[1] - 1}"][data-c="${m[2] - 1}"]`);
-    if (inp) { inp.classList.add("bad"); inp.focus(); }
+    if (inp) {
+      inp.classList.add("bad");
+      inp.setAttribute("aria-invalid", "true");
+      inp.focus();
+    }
   }
 }
 
@@ -274,28 +302,30 @@ function renderSteps(steps) {
 // ------------------------------------------------------------------ solving
 
 async function solve() {
-  errorBox.hidden = true;
-  grid.querySelectorAll("input.bad").forEach((i) => i.classList.remove("bad"));
+  invalidateSolution();
   if (typeof katex === "undefined") {
-    showError("The math renderer (KaTeX) did not load. Check your internet connection and reload the page.");
+    showError("The math renderer did not load. Reload the page or check your local installation.");
     return;
   }
   const body = {
     operation: currentOp(),
     matrix: readMatrix(),
-    augmented: augAllowed() && augBox.checked && +colsSel.value >= 2,
+    augmented: augBox.checked,
   };
+  const request = new AbortController();
+  activeRequest = request;
   solveBtn.disabled = true;
   try {
     const res = await fetch("/api/solve", {
       method: "POST",
+      signal: request.signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     let data;
     try { data = await res.json(); } catch { data = { error: `Server error (${res.status}).` }; }
+    if (activeRequest !== request) return;
     if (!res.ok || data.error) {
-      $("output").hidden = true;
       showError(data.error || `Server error (${res.status}).`);
       return;
     }
@@ -305,14 +335,18 @@ async function solve() {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   } catch {
-    showError("Could not reach the MatrixSteps server. Is it still running?");
+    if (activeRequest === request) showError("Could not reach the MatrixSteps server. Is it still running?");
   } finally {
-    solveBtn.disabled = false;
+    if (activeRequest === request) {
+      activeRequest = null;
+      solveBtn.disabled = false;
+    }
   }
 }
 
 // ------------------------------------------------------------------ wiring
 
+grid.addEventListener("input", invalidateSolution);
 rowsSel.addEventListener("change", () => buildGrid());
 colsSel.addEventListener("change", () => buildGrid());
 augBox.addEventListener("change", () => buildGrid());
@@ -321,19 +355,13 @@ $("operations").addEventListener("change", () => {
   setOperation(op);
   // Nothing typed yet: start from a shape that suits the operation.
   if (Object.values(currentValues()).every((v) => v.trim() === "")) {
-    colsSel.value = OPERATIONS[op].square ? rowsSel.value : Math.min(MAX, +rowsSel.value + 1);
+    colsSel.value = +rowsSel.value + (augAllowed() && augBox.checked ? 1 : 0);
   }
   buildGrid();
   renderExamples();
-  $("output").hidden = true;
-  errorBox.hidden = true;
 });
 $("entry").addEventListener("submit", (e) => { e.preventDefault(); solve(); }); // Solve button or Enter
-$("clear").addEventListener("click", () => {
-  buildGrid({});
-  $("output").hidden = true;
-  errorBox.hidden = true;
-});
+$("clear").addEventListener("click", () => buildGrid({}));
 
 buildGrid({});
 // KaTeX is loaded with "defer", so it is ready once the document has been parsed.

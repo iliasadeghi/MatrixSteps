@@ -1,6 +1,18 @@
 /* MatrixSteps theme.
    Colours, spacing (4px grid), radii and shadows come from the design tokens that
    skillUI extracted from symbolab.com; the logo and layout are MatrixSteps' own. */
+@font-face {
+  font-family: Roboto;
+  src: url("vendor/roboto/roboto-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Rubik;
+  src: url("vendor/rubik/rubik-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
 :root {
   color-scheme: light;
 
@@ -129,10 +141,10 @@ button, select, input[type="checkbox"] { cursor: pointer; }
   overflow: hidden;
 }
 .entry-main { flex: 1; min-width: 0; padding: 24px; }
-.grid-wrap { display: flex; justify-content: center; }
+.grid-wrap { display: flex; overflow-x: auto; }
 
 /* The square brackets are drawn with two pseudo-elements. */
-.grid { position: relative; display: grid; gap: 8px; padding: 12px 20px; }
+.grid { position: relative; display: grid; gap: 8px; padding: 12px 20px; margin: auto; }
 .grid::before, .grid::after {
   content: "";
   position: absolute;
@@ -169,6 +181,7 @@ button, select, input[type="checkbox"] { cursor: pointer; }
   font-weight: 500;
 }
 .hint { margin-top: 16px; font-size: 14px; color: var(--slate); text-align: center; }
+.hint + .hint { margin-top: 4px; }
 code { font: 14px "Courier New", monospace; color: var(--navy); }
 
 .controls {

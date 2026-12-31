@@ -48,8 +48,9 @@ def solve(req: SolveRequest) -> JSONResponse:
         return _error(f"Unknown operation '{req.operation}'. "
                       f"Available: {', '.join(sorted(SOLVERS))}.")
     try:
-        M = parse_matrix(req.matrix)
-        kwargs = {"augmented": req.augmented} if req.operation in SUPPORTS_AUGMENTED else {}
+        supports_systems = req.operation in SUPPORTS_AUGMENTED
+        M = parse_matrix(req.matrix, augmented=supports_systems and req.augmented)
+        kwargs = {"augmented": req.augmented} if supports_systems else {}
         result = solver(M, **kwargs)
     except SolverError as e:
         return _error(str(e))

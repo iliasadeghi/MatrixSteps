@@ -15,6 +15,7 @@ import sympy as sp
 from .steps import SolverError
 
 MAX_SIZE = 5
+MAX_ENTRY_LENGTH = 64
 
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 _ENTRY = re.compile(rf"^\s*({_NUMBER})\s*(?:/\s*({_NUMBER})\s*)?$")
@@ -26,6 +27,8 @@ def parse_entry(text: Any, row: int | None = None, col: int | None = None) -> sp
     if isinstance(text, bool):
         raise SolverError(f"{where}'{text}' is not a number.")
     if isinstance(text, int):
+        if abs(text) >= 10 ** MAX_ENTRY_LENGTH:
+            raise SolverError(f"{where}Use at most {MAX_ENTRY_LENGTH} digits.")
         return sp.Integer(text)
     if isinstance(text, float):
         if not math.isfinite(text):
@@ -35,7 +38,10 @@ def parse_entry(text: Any, row: int | None = None, col: int | None = None) -> sp
         return sp.Rational(repr(text))
     if not isinstance(text, str):
         raise SolverError(f"{where}'{text}' is not a number.")
-    if text.strip() == "":
+    text = text.strip().replace("−", "-")
+    if len(text) > MAX_ENTRY_LENGTH:
+        raise SolverError(f"{where}Use at most {MAX_ENTRY_LENGTH} characters per cell.")
+    if text == "":
         raise SolverError(f"{where}this cell is empty. Type a number (use 0 for zero).")
     m = _ENTRY.match(text)
     if not m:
@@ -52,7 +58,7 @@ def parse_entry(text: Any, row: int | None = None, col: int | None = None) -> sp
     return num / den
 
 
-def parse_matrix(rows: Any) -> sp.Matrix:
+def parse_matrix(rows: Any, *, augmented: bool = False) -> sp.Matrix:
     """Parse a list of rows (list of lists of strings/numbers) into a sympy Matrix."""
     if not isinstance(rows, list) or not rows or not all(isinstance(r, list) for r in rows):
         raise SolverError("Please enter a matrix with at least one row.")
@@ -61,9 +67,10 @@ def parse_matrix(rows: Any) -> sp.Matrix:
         raise SolverError("Please enter a matrix with at least one column.")
     if any(len(r) != n_cols for r in rows):
         raise SolverError("Every row must have the same number of entries.")
-    if n_rows > MAX_SIZE or n_cols > MAX_SIZE:
+    max_cols = MAX_SIZE + int(augmented)
+    if n_rows > MAX_SIZE or n_cols > max_cols:
         raise SolverError(
-            f"Matrices can be at most {MAX_SIZE}x{MAX_SIZE} (you entered {n_rows}x{n_cols})."
+            f"Matrices can be at most {MAX_SIZE}x{max_cols} (you entered {n_rows}x{n_cols})."
         )
     return sp.Matrix([[parse_entry(v, i, j) for j, v in enumerate(r)]
                       for i, r in enumerate(rows)])
