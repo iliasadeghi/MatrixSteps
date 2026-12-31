@@ -10,8 +10,8 @@ rounds only the displayed results.
 
 **Available now:**
 - Row reduction to REF (Gaussian elimination) and RREF (Gauss-Jordan),
-  including augmented systems `[A | b]` with a one / infinitely many / no
-  solution verdict.
+  including augmented systems `[A | b]` with one solution, infinitely many
+  solutions or no solution.
 - Determinant: the ad − bc formula for 2×2, cofactor expansion for 3×3
   (along the row or column with the most zeros), and row reduction to
   triangular form for 4×4 and 5×5 (tracking the sign change of each row swap).
@@ -26,13 +26,24 @@ rounds only the displayed results.
   columns of the original A) and Row A, and the Rank-Nullity Theorem.
 - Null space: RREF of A, the free variables, and a basis of Nul A.
 
+## Working with the grid
+
+Enter up to five rows and five coefficient columns. For REF or RREF, check
+**Augmented** and count the right side in **Columns**. Choose 6 for a system
+with five unknowns. A one-column matrix cannot be augmented. You can type up
+to 64 characters in a cell, including fractions and a pasted minus sign (−).
+Blank cells in the grid mean zero.
+
+Edits hide the previous answer and cancel any pending result. Resizing keeps
+hidden cells available if you expand the grid again. **Clear** or a new example
+resets the entire grid, including hidden cells.
+
 ## Run the Windows .exe (no Python needed)
 
 Download `MatrixSteps.exe` from the repository's **Releases** page and
 double-click it. A console window opens and your browser shows the app
 (on http://127.0.0.1:8000, or another free port if 8000 is busy). Close the
-console window to stop it. Windows SmartScreen may warn about an unknown
-publisher the first time: choose **More info → Run anyway**.
+console window to stop it. Older releases can differ from this branch.
 
 To build the .exe yourself:
 
@@ -59,9 +70,9 @@ py -3 -m venv .venv
 This starts the server and opens your browser. (Or run the server alone with
 `.venv\Scripts\python -m uvicorn matrixsteps.api:app --port 8000`.)
 
-The page loads KaTeX (the math renderer) from a CDN, so it needs an internet
-connection. This is also true for the .exe. The Rubik and Roboto fonts come from
-Google Fonts; without them the page falls back to your system font.
+The local app and Windows builds from this branch work offline after setup.
+KaTeX, its math fonts, Rubik and Roboto are [bundled locally](static/vendor/README.md).
+The hosted demo still needs a connection to its solver.
 
 Add `--reload --reload-dir matrixsteps` to restart the server automatically when you edit the code.
 On Windows the reload sometimes hangs; if the page stops responding,
@@ -69,13 +80,27 @@ stop the server (Ctrl+C) and start it again.
 
 ## Tests
 
+Run the solver and API tests from the project root.
+
 ```powershell
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pytest -q --ignore=tests/browser
 ```
 
 The tests check every final answer against SymPy's own functions
 (`Matrix.rref()`, `linsolve`), check that each intermediate matrix is
 row-equivalent to the input, and cross-check random systems with NumPy.
+
+For the optional browser suite, install Playwright and its test browser once.
+The tests serve the app in memory and reject external requests.
+
+```powershell
+.venv\Scripts\python -m pip install -r tests/browser/requirements.txt
+.venv\Scripts\python -m playwright install chromium
+.venv\Scripts\python -m pytest -q tests/browser
+```
+
+GitHub Actions runs the solver and API suites on Python 3.11 and 3.14 and
+checks the interface in Chromium on Python 3.14.
 
 ## Example inputs
 
