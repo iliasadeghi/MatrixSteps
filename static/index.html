@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script defer src="vendor/katex/katex.min.js"></script>
   <!-- Bump ?v= when these files change, so browsers do not mix old and new versions. -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -45,8 +45,21 @@
 
     <section id="output" class="section" hidden>
       <div class="answer" id="result" aria-live="polite"></div>
-      <h2>Solution steps</h2>
-      <ol id="steps" class="steps"></ol>
+      <section id="viewer" aria-labelledby="steps-title">
+        <div class="viewer-heading">
+          <h2 id="steps-title">Solution steps</h2>
+          <button type="button" id="toggle-steps" aria-controls="steps">Show all steps</button>
+        </div>
+        <div id="step-nav">
+          <button type="button" id="previous" aria-controls="steps" aria-keyshortcuts="ArrowLeft">Previous</button>
+          <div class="position">
+            <span id="step-count" role="status"></span>
+            <progress id="progress" aria-label="Solution progress"></progress>
+          </div>
+          <button type="button" id="next" aria-controls="steps" aria-keyshortcuts="ArrowRight">Next</button>
+        </div>
+        <ol id="steps" class="steps"></ol>
+      </section>
     </section>
 
     <section class="section" id="examples-section">
@@ -55,6 +68,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

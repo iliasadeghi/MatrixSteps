@@ -121,3 +121,50 @@ def test_error_focus_and_recovery(page):
     pw.expect(page.locator("#error")).to_be_hidden()
     page.locator("#solve").click()
     pw.expect(page.locator("#result")).to_be_visible()
+
+
+def test_solution_navigation_and_highlights(page):
+    page.get_by_text("Infinitely many solutions", exact=True).click()
+    prev, next_step = page.locator("#previous"), page.locator("#next")
+    count = page.locator("#step-count")
+    pw.expect(prev).to_be_disabled()
+    pw.expect(count).to_contain_text("Step 1 of")
+    next_step.click()
+    pw.expect(count).to_contain_text("Step 2 of")
+    pw.expect(page.locator("#steps figcaption")).to_have_text(["Before", "After"])
+    pw.expect(page.locator("td.pivot")).to_have_count(1)
+    pw.expect(page.locator("tr:first-child td:first-child")).to_have_class("pivot")
+    pw.expect(page.locator("tr:nth-child(2) td.changed")).to_have_count(4)
+    pw.expect(page.locator("td.divider")).to_have_count(3)
+    next_step.press("ArrowRight")
+    pw.expect(count).to_contain_text("Step 3 of")
+    next_step.press("ArrowLeft")
+    pw.expect(count).to_contain_text("Step 2 of")
+    total = int(count.inner_text().split()[-1])
+    page.locator("#toggle-steps").click()
+    pw.expect(page.locator("#steps li")).to_have_count(total)
+    pw.expect(next_step).to_be_hidden()
+    page.locator("#toggle-steps").click()
+    pw.expect(page.locator("#steps li")).to_have_count(1)
+    pw.expect(count).to_contain_text("Step 2 of")
+    for _ in range(total - 2):
+        next_step.click()
+    pw.expect(next_step).to_be_disabled()
+    prev.click()
+    pw.expect(next_step).to_be_enabled()
+    page.locator("#examples").get_by_text("One solution", exact=True).click()
+    pw.expect(count).to_contain_text("Step 1 of")
+
+
+@pytest.mark.parametrize("operation", [
+    "RREF", "REF", "Determinant", "Eigenvalues", "Inverse", "Rank", "Null space",
+])
+def test_full_solution_fits_mobile(page, operation):
+    page.set_viewport_size({"width": 360, "height": 760})
+    page.get_by_role("radio", name=operation, exact=True).check()
+    page.locator(".example").first.click()
+    page.locator("#toggle-steps").click()
+    assert page.locator("#steps li").count() > 1
+    assert page.locator("#steps .katex").count()
+    assert not page.locator(".katex-error").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

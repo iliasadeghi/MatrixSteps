@@ -26,6 +26,14 @@ rounds only the displayed results.
   columns of the original A) and Row A, and the Rank-Nullity Theorem.
 - Null space: RREF of A, the free variables, and a basis of Nul A.
 
+## Exploring a solution
+
+Choose an example or solve your own matrix. Use **Next** and **Previous**
+to follow one step at a time. The left and right arrow keys also work when
+a viewer button has focus. For row operations, compare the two matrices.
+Teal marks pivots and yellow marks changed entries. **Show all steps**
+opens the full solution. Switch back to continue from the same step.
+
 ## Working with the grid
 
 Enter up to five rows and five coefficient columns. For REF or RREF, check

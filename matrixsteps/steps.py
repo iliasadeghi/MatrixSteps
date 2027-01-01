@@ -61,18 +61,26 @@ def tex(x: Any) -> str:
     return sp.latex(x)
 
 
+def _cell_latex(M: sp.Matrix) -> list[list[str]]:
+    return [[tex(M[i, j]) for j in range(M.cols)] for i in range(M.rows)]
+
+
 def matrix_latex(M: sp.Matrix, aug_col: int | None = None) -> str:
     """LaTeX for a matrix in square brackets.
 
     aug_col is the index of the first column after the vertical bar,
     e.g. 2 for [a b | c]. None means no bar.
     """
-    cols = M.cols
+    return _bracketed(_cell_latex(M), aug_col)
+
+
+def _bracketed(cells: list[list[str]], aug_col: int | None) -> str:
+    cols = len(cells[0]) if cells else 0
     if aug_col is not None and 0 < aug_col < cols:
         spec = "c" * aug_col + "|" + "c" * (cols - aug_col)
     else:
         spec = "c" * cols
-    rows = [" & ".join(tex(M[i, j]) for j in range(cols)) for i in range(M.rows)]
+    rows = [" & ".join(row) for row in cells]
     body = r" \\ ".join(rows)
     return r"\left[\begin{array}{" + spec + "} " + body + r" \end{array}\right]"
 
@@ -119,13 +127,15 @@ class Step:
     matrix: list[list[str]] | None = None  # exact entries as strings
     aug_col: int | None = None
     highlight: dict | None = None         # {"rows": [...], "pivot": [r, c]}
+    cell_latex: list[list[str]] | None = None  # individually renderable entries
 
     @classmethod
     def with_matrix(cls, title: str, description: str, M: sp.Matrix,
                     aug_col: int | None = None, operation_latex: str | None = None,
                     highlight: dict | None = None) -> "Step":
-        return cls(title=title, description=description,
-                   latex=matrix_latex(M, aug_col), operation_latex=operation_latex,
+        cells = _cell_latex(M)
+        return cls(title=title, description=description, cell_latex=cells,
+                   latex=_bracketed(cells, aug_col), operation_latex=operation_latex,
                    matrix=matrix_strings(M), aug_col=aug_col, highlight=highlight)
 
     def to_dict(self) -> dict:
@@ -137,6 +147,7 @@ class Step:
             "matrix": self.matrix,
             "aug_col": self.aug_col,
             "highlight": self.highlight,
+            "cell_latex": self.cell_latex,
         }
 
 
