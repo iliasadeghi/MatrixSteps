@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice · MatrixSteps</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="practice.css?v=5">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="viewer.js?v=5"></script>
+  <script defer src="practice.js?v=5"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><img src="logo.svg" alt="" width="36" height="36">MatrixSteps</a>
+      <a href="/" class="back">← Calculator</a>
+    </div>
+  </header>
+  <main>
+    <form id="setup" class="sheet">
+      <div class="banner">
+        <div>
+          <h1 tabindex="-1" id="practice-title">Practice mode</h1>
+          <p>Five questions. No timer. Take a hint whenever you need one.</p>
+        </div>
+        <svg viewBox="0 0 190 118" width="190" aria-hidden="true" fill="none">
+          <path d="M14 94Q40 45 103 72T181 27" stroke="#95e9d9" stroke-width="2" stroke-dasharray="4 5"/>
+          <g transform="translate(58 18) rotate(-10 44 42)">
+            <rect x="5" y="6" width="88" height="84" rx="16" fill="#007574"/>
+            <rect width="88" height="84" rx="16" fill="white"/>
+            <path d="M25 19h-6v46h6m38 0h6V19h-6" stroke="#001a36" stroke-width="3"/>
+            <circle cx="34" cy="32" r="7" fill="#007574"/><circle cx="54" cy="52" r="7" fill="#007574"/>
+            <circle cx="54" cy="32" r="7" fill="#ffc200"/><circle cx="34" cy="52" r="7" fill="#db3f59"/>
+          </g>
+          <path fill="#ffc200" d="M35 10q2 14 16 16-14 2-16 16-2-14-16-16 14-2 16-16m126 61q2 11 13 13-11 2-13 13-2-11-13-13 11-2 13-13"/>
+        </svg>
+      </div>
+      <div class="settings">
+        <fieldset><legend>Pick a topic</legend><div id="topics" class="choices"></div></fieldset>
+        <fieldset><legend>Choose your level</legend>
+          <div class="choices levels">
+            <label><input type="radio" name="level" value="easy" checked><span>Easy</span></label>
+            <label><input type="radio" name="level" value="medium"><span>Medium</span></label>
+            <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+          </div>
+        </fieldset>
+        <div class="start-row">
+          <p id="level-detail"></p>
+          <button id="start" class="primary">Start round →</button>
+        </div>
+        <p id="setup-error" role="alert" hidden></p>
+      </div>
+    </form>
+
+    <section id="round" hidden aria-label="Practice round">
+      <div class="round-heading">
+        <div><strong id="round-label"></strong><span id="level-label"></span></div>
+        <div class="score"><span id="points"></span><span id="streak"></span></div>
+      </div>
+      <div id="track" aria-hidden="true"></div>
+      <article class="sheet">
+        <div class="question-heading">
+          <span id="topic-label"></span>
+          <h1 id="task" tabindex="-1"></h1>
+        </div>
+        <form id="response" novalidate>
+          <div class="problem">
+            <div id="given" class="math"></div>
+            <div class="answer-area">
+              <h2 id="answer-title">Your answer</h2>
+              <div id="fields" role="group" aria-labelledby="answer-title"></div>
+              <p id="format"></p>
+            </div>
+          </div>
+          <ol id="hints" aria-live="polite" hidden></ol>
+          <p id="feedback" role="status" tabindex="-1" hidden></p>
+          <div class="actions">
+            <button type="button" id="hint" class="secondary">Get a hint</button>
+            <button type="button" id="reveal" class="text-button">Show answer</button>
+            <button type="submit" class="primary" id="check">Check answer</button>
+            <button type="button" class="primary" id="advance" hidden>Next question →</button>
+          </div>
+          <div id="confirm-reveal" hidden>
+            <p>See the answer and finish this question for 0 points?</p>
+            <button type="button" class="secondary" id="keep">Keep trying</button>
+            <button type="button" class="text-button" id="skip">Show solution</button>
+          </div>
+        </form>
+        <details id="review" hidden>
+          <summary>See worked solution</summary>
+          <div id="output" class="section"></div>
+        </details>
+      </article>
+      <div class="below">
+        <button id="leave" class="text-button">End round</button>
+        <span>10 points on your first try · 5 on a retry · Free hints</span>
+      </div>
+      <div id="confirm-end" class="sheet" hidden>
+        <p>End this round and return to topic selection? Your score will reset.</p>
+        <button id="continue" class="secondary">Continue round</button>
+        <button id="reset" class="text-button">End and reset</button>
+      </div>
+    </section>
+
+    <section id="finish" class="sheet" hidden>
+      <div class="banner"><div>
+        <h1 id="outcome" tabindex="-1"></h1>
+        <p id="summary"></p>
+      </div></div>
+      <div class="settings">
+        <div id="stats"></div>
+        <h2>Round recap</h2>
+        <ol id="recap"></ol>
+        <div class="actions">
+          <button id="choose" class="secondary">Change topic or level</button>
+          <button id="again" class="primary">Play again →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

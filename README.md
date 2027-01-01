@@ -26,6 +26,23 @@ rounds only the displayed results.
   columns of the original A) and Row A, and the Rank-Nullity Theorem.
 - Null space: RREF of A, the free variables, and a basis of Nul A.
 
+## Practice mode
+
+Open **Practice** in the calculator and choose Easy, Medium or Hard.
+Each round gives you five random questions. Focus on determinants, linear
+systems, rank, nullity, RREF, inverses or eigenvalues. **Mixed round**
+chooses five different topics.
+
+- Try two hints per question for free. You can retry as often as you like.
+- Enter exact answers. For example, `0.5` and `2/4` are both accepted for
+  `1/2`. Eigenvalues can go in any order. Matrix feedback marks the entries
+  to revisit.
+- Earn 10 points on the first try or 5 after a retry. A blank box or a
+  formatting mistake costs no points. **Show answer** lets you review a
+  worked solution for 0 points and resets your streak.
+- At the end, review your score, first-try accuracy and longest streak.
+  Scores stay in the current page and reset on reload. No account is needed.
+
 ## Exploring a solution
 
 Choose an example or solve your own matrix. Use **Next** and **Previous**
@@ -170,14 +187,26 @@ operation.
 
 ```
 matrixsteps/
-  api.py            FastAPI app: POST /api/solve, serves static/
+  api.py            FastAPI app serving the solver, practice and static files
+  practice.py       question generation, hints and exact answer checks
   parsing.py        text entries -> exact SymPy numbers, friendly errors
   steps.py          the Step / SolveResult format every solver returns
   solvers/          one file per operation (row reduction, determinant, eigen,
                     inverse, rank_nullspace)
-static/             index.html, style.css, app.js (KaTeX rendering)
+static/             calculator, practice page and shared KaTeX step viewer
 tests/              pytest suite
 ```
+
+### Practice API
+
+Send `{"topic":"system","level":"easy"}` to `POST /api/practice/round`.
+Each question includes a seed, dimensions, formatted matrix and two hints.
+Send its `topic`, `level`, `seed` and an `answer` array of strings to
+`POST /api/practice/check`. List matrix entries in row order. The server
+regenerates the question and checks it with the same solver as the calculator.
+It returns the full solution on a correct answer or an explicit
+`"reveal": true` request. This is a self-study tool. The score is computed
+in the browser and isn't intended for graded exams.
 
 ### The step format
 

@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import practice
 from .parsing import parse_matrix
 from .solvers import SOLVERS, SUPPORTS_AUGMENTED
 from .steps import SolverError
@@ -64,6 +65,19 @@ def solve(req: SolveRequest) -> JSONResponse:
 @app.get("/api/operations")
 def operations() -> dict:
     return {"operations": sorted(SOLVERS), "augmented": sorted(SUPPORTS_AUGMENTED)}
+
+
+@app.post("/api/practice/round")
+def practice_round(req: practice.RoundRequest) -> dict:
+    return {"questions": practice.make_round(req)}
+
+
+@app.post("/api/practice/check")
+def practice_check(req: practice.CheckRequest) -> dict:
+    try:
+        return practice.check(req)
+    except SolverError as exc:
+        return _error(str(exc))
 
 
 # Mounted last so /api/* routes win.

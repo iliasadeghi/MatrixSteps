@@ -77,6 +77,27 @@ button, select, input[type="checkbox"] { cursor: pointer; }
   text-decoration: none;
 }
 .topbar :focus-visible { outline-color: #fff; }
+.practice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--yellow);
+  color: var(--navy);
+  font: 500 16px var(--display);
+  text-decoration: none;
+}
+.practice-link:hover { background: #ffd34d; }
+@media (max-width: 1080px) {
+  .topbar-inner { column-gap: 8px; }
+  .topbar .ops { order: 1; flex-basis: 100%; justify-content: center; }
+}
+@media (max-width: 380px) {
+  .brand { font-size: 17px; gap: 6px; }
+  .practice-link { padding: 10px; font-size: 14px; }
+}
 
 .ops {
   flex: 1;

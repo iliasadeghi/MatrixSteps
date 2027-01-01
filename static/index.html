@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <script defer src="vendor/katex/katex.min.js"></script>
   <!-- Bump ?v= when these files change, so browsers do not mix old and new versions. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -16,6 +16,7 @@
       <a class="brand" href="/"><img src="logo.svg" alt="" width="36" height="36">MatrixSteps</a>
       <!-- Filled in by app.js: one radio button per operation. -->
       <fieldset class="ops" id="operations"><legend class="sr-only">Operation</legend></fieldset>
+      <a class="practice-link" href="/practice.html">Practice <span aria-hidden="true">→</span></a>
     </div>
   </header>
 
@@ -44,22 +45,6 @@
     </section>
 
     <section id="output" class="section" hidden>
-      <div class="answer" id="result" aria-live="polite"></div>
-      <section id="viewer" aria-labelledby="steps-title">
-        <div class="viewer-heading">
-          <h2 id="steps-title">Solution steps</h2>
-          <button type="button" id="toggle-steps" aria-controls="steps">Show all steps</button>
-        </div>
-        <div id="step-nav">
-          <button type="button" id="previous" aria-controls="steps" aria-keyshortcuts="ArrowLeft">Previous</button>
-          <div class="position">
-            <span id="step-count" role="status"></span>
-            <progress id="progress" aria-label="Solution progress"></progress>
-          </div>
-          <button type="button" id="next" aria-controls="steps" aria-keyshortcuts="ArrowRight">Next</button>
-        </div>
-        <ol id="steps" class="steps"></ol>
-      </section>
     </section>
 
     <section class="section" id="examples-section">
@@ -68,6 +53,7 @@
     </section>
   </main>
 
-  <script src="app.js?v=4"></script>
+  <script src="viewer.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
